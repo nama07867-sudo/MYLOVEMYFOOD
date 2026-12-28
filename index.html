@@ -147,7 +147,7 @@ header{position:relative}
 .weekhead h1{flex:1;font-size:23px}
 .weekhead button{width:44px;height:44px;font-size:30px;line-height:1;text-align:center}
 .week{padding:12px 12px 0}
-.wr{display:grid;grid-template-columns:32px repeat(4,minmax(0,1fr));gap:5px;padding:5px;border-radius:18px}
+.wr{display:grid;grid-template-columns:32px repeat(3,minmax(0,1fr));gap:5px;padding:5px;border-radius:18px}
 .wr.now{background:var(--soft)}
 .wr p{text-align:center;align-self:center;font-size:15px;line-height:1.4}
 .wr p span{display:block;color:var(--sub)}
@@ -215,11 +215,8 @@ h2{margin:30px 0 10px}
 .item{padding:10px 16px;min-height:68px;grid-template-columns:48px 1fr auto}
 .item .ic{width:48px;height:48px;border-radius:0;font-size:30px}
 .item b{font-weight:600}
-.shop{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;padding-right:14px;min-height:72px}
-.rows>.shop+.shop::before{left:52px}
-.shop .ck{width:52px;height:56px;display:grid;place-items:center}
-.shop .ck::before{content:"";width:25px;height:25px;border-radius:50%;border:2px solid #A9A9B0}
-.shop .ck:active::before{background:var(--squash);border-color:var(--squash)}
+.shop{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;padding:0 6px 0 18px;min-height:72px}
+.rows>.shop+.shop::before{left:18px}
 .shop .nm{padding:12px 10px 12px 0;min-height:56px}
 .shop .nm b{display:block;font-size:17px;font-weight:600}
 .shop .nm span{display:block}
@@ -297,9 +294,6 @@ body.home #main,.ghost.home main{flex:1;display:flex;flex-direction:column;gap:2
 .rows>.dish+.dish::before{left:60px}
 .item .ic{display:grid;place-items:center}
 #main>h2{margin-top:24px}
-/* 장보기: 산 것 */
-.shop .ck[aria-pressed=true]::before{content:"✓";background:var(--squash);border-color:var(--squash);display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1}
-.got b{font-weight:500;color:var(--sub);text-decoration:line-through}
 .done .btn{flex:none;min-height:46px}
 /* 열리고 닫히는 움직임 */
 .ghost{position:fixed;margin:0;max-width:none;z-index:0;pointer-events:none}
@@ -339,15 +333,6 @@ body.cold .app,.ghost.cold{background:radial-gradient(120% 420px at 50% 330px,#5
 .drawer .its{padding:0 2px 0 0}
 .cold .drawer .it i{height:48px}.cold .drawer .it b{margin-top:5px}
 .cold .drawer .its{grid-auto-rows:90px}
-/* 문이 열리는 움직임 */
-.leaf{display:none}
-.opening{perspective:1100px}
-.opening .leaf{display:block;position:absolute;inset:0 50% 0 0;z-index:1;pointer-events:none;border-radius:16px 0 0 16px;background:linear-gradient(90deg,#0000 calc(100% - 18px),#D5D7DA 0,#8B8E92 calc(100% - 12px),#0000 0) 0 26%/100% 210px no-repeat,linear-gradient(100deg,#4A4C50,#66696E 45%,#3C3E42);transform-origin:0 50%;backface-visibility:hidden;animation:leaf .75s cubic-bezier(.5,.05,.25,1) both}
-.opening .leaf.r{inset:0 0 0 50%;border-radius:0 16px 16px 0;background:linear-gradient(270deg,#0000 calc(100% - 18px),#D5D7DA 0,#8B8E92 calc(100% - 12px),#0000 0) 0 26%/100% 210px no-repeat,linear-gradient(260deg,#4A4C50,#66696E 45%,#3C3E42);transform-origin:100% 50%;animation-name:leafr}
-.opening .inside{animation:lamp .75s ease-out both}
-@keyframes leaf{from{transform:rotateY(0)}to{transform:rotateY(-105deg)}}
-@keyframes leafr{from{transform:rotateY(0)}to{transform:rotateY(105deg)}}
-@keyframes lamp{0%,25%{filter:brightness(.45)}}
 /* 어두운 화면에 맞춘 둘레 */
 .cold .done{background:#ffffff1a;color:#fff;box-shadow:inset 0 0 0 1px #ffffff1f}.cold .done .sub{color:#D2D3D6}.cold .done .btn{color:var(--ink)}
 body.cold #cta{background:linear-gradient(#2A2B2E00,#2A2B2E 20px)}
@@ -367,6 +352,10 @@ body.cold #head :focus-visible,body.cold #main>.done :focus-visible,body.cold na
 #main h2+.seg{margin:0 20px 14px}
 #main .seg+.done{margin-top:0}
 #main .done+.rows{margin-top:14px}
+/* 장보기: 선택은 노랑, X는 목록에서 없애기 */
+.shop .x{width:44px;height:44px;font-size:24px;line-height:1;text-align:center;color:var(--sub)}
+.shop button.btn{background:var(--squash);color:var(--ink)}
+.cold .box{cursor:pointer}
 </style>
 </head>
 <body>
@@ -600,7 +589,8 @@ const Rules = (() => {
     }
   }
   const usedOf = r => r.ings.filter(i => !isWater(i.name) && !OMIT.test(i.name));
-  const planned = (st, today) => Object.values(st.meals).filter(m => m.status === 'planned' && m.date >= today && st.recipes[m.recipeId]).sort((a, b) => order(a) < order(b) ? -1 : 1);
+  // 간식은 더 쓰지 않으므로 전에 짜 둔 간식 계획은 재고와 장보기에 넣지 않음
+  const planned = (st, today) => Object.values(st.meals).filter(m => m.status === 'planned' && m.slot !== '간식' && m.date >= today && st.recipes[m.recipeId]).sort((a, b) => order(a) < order(b) ? -1 : 1);
   // 그 끼니보다 앞선 식단에 쓸 양을 미리 뺀 재고
   function stockAt(st, today, date, slot) {
     const stock = { ...st.stock }, key = order({ date, slot });
@@ -766,7 +756,7 @@ const Store = (() => {
 if (typeof module !== 'undefined') module.exports = Store;
 
 // 처음부터 들어 있는 기본 레시피. 재료와 분량은 원문에서 확인하고, 조리법은 우리말로 새로 썼으며 간(소금, 간장, 설탕 등)은 뺌.
-// [원문 번호, 메뉴 이름, 재료, 몇 회분과 원문에서 바꾼 점, 조리 순서, 간식이면 1]. 번호가 숫자면 만개의레시피, 글자면 영국 NHS. 확인한 날 2026-12-28
+// [원문 번호, 메뉴 이름, 재료, 몇 회분과 원문에서 바꾼 점, 조리 순서]. 번호가 숫자면 만개의레시피, 글자면 영국 NHS. 확인한 날 2026-12-28
 // 양이 적히지 않은 재료는 원문에도 양이 없는 것. 팬에 두르는 기름은 재료에 넣지 않음. 고친 뒤 node --test test/rules.test.cjs
 const Base = (() => {
   const LIST = [
@@ -810,20 +800,11 @@ const Base = (() => {
     ['7088034', '버섯 양파볶음', '버섯 30g, 양파 1/8개, 참기름 1/2작은술', '2회분 · 원문은 표고버섯', '버섯은 밑동을 떼고 양파와 함께 작게 썹니다.|기름을 조금 두른 팬에 양파를 투명해질 때까지 볶습니다.|버섯과 물 1~2큰술을 넣고 중약불에서 부드럽게 익힙니다.|불을 끄고 참기름을 섞습니다.'],
     ['7040038', '팽이버섯 채소전', '버섯 200g, 달걀 2개, 애호박 30g, 양파 1/8개, 전분 2큰술', '2회분 · 간장을 뺌', '팽이버섯을 아주 짧게 썹니다. 양파와 애호박은 다집니다.|달걀과 전분을 넣어 고루 섞습니다.|기름을 조금 두른 팬에 작게 올려 앞뒤로 완전히 익힙니다.'],
     ['green-mash', '애호박 완두콩매시', '애호박 1/2개, 완두콩 50g', '4회분 · 원문의 절반', '애호박을 썹니다.|끓는 물에 애호박과 완두콩을 넣고 8분쯤, 부드러워질 때까지 삶습니다.|물기를 빼고 식혀서 으깹니다. 되면 우유를 조금 넣습니다.'],
-    // 간식
-    ['7003269', '바나나 팬케이크', '바나나 1/2개, 쌀가루 50g, 달걀 1개', '2회분 · 달걀은 노른자만 씀', '바나나를 으깨 물 80ml와 섞습니다.|쌀가루와 달걀 노른자를 넣어 고루 섞습니다.|팬에 기름을 얇게 바르고 약한 불에서 작게 올려 앞뒤로 완전히 익힙니다.', 1],
-    ['6946525', '오트밀 바나나구이', '오트밀 60g, 바나나 2개, 달걀 1개', '2회분', '바나나 한 개를 으깨 달걀, 오트밀과 섞습니다. 남은 한 개는 얇게 썹니다.|기름을 조금 두른 팬에 반죽을 작게 올리고 썬 바나나를 얹습니다.|약한 불에서 앞뒤로 속까지 익힙니다.|먹기 좋게 자릅니다.', 1],
-    ['7088351', '고구마 쿠키', '고구마 1개, 쌀가루 40g, 버터 10g, 달걀 1개', '3회분 · 버터는 무염, 달걀은 노른자만 씀', '고구마 200g을 푹 익혀 으깹니다.|따뜻할 때 버터를 녹여 섞고 쌀가루와 달걀 노른자를 넣습니다.|작고 납작하게 빚습니다.|에어프라이어 170도에서 13분쯤, 찔러서 묽은 반죽이 묻지 않을 때까지 굽습니다.', 1],
-    ['6999029', '고구마 치즈호떡', '고구마 2개, 치즈 1장, 버터 5g, 오트밀 15g, 밀가루 1큰술, 우유 30ml, 달걀 1개', '4회분 · 버터는 무염', '고구마를 에어프라이어 200도에서 30분쯤 푹 익혀 으깹니다.|뜨거울 때 버터를 섞고 달걀, 오트밀, 밀가루, 우유를 넣습니다.|반죽 안에 잘게 썬 치즈를 넣어 납작하게 빚습니다.|팬에서 앞뒤로 눌러 가며 속까지 익히고, 작게 잘라 줍니다.', 1],
-    ['7066712', '전자레인지 치즈케이크', '우유 180ml, 치즈 2장, 달걀 1개, 쌀가루 60g', '여러 번 나눠 먹는 양 · 위에 얹는 요거트와 토마토를 뺌', '전자레인지용 그릇에 우유와 치즈를 담고, 끊어 가며 데워 치즈를 녹입니다.|조금 식혀 쌀가루와 달걀을 넣고 덩어리 없이 섞습니다.|그릇을 바닥에 두드려 공기를 뺍니다.|전자레인지에서 5분쯤, 가운데까지 완전히 익힙니다.|식혀서 작게 자릅니다.', 1],
-    ['steamed-apple-and-pear', '사과 배찜', '사과 1/2개, 배 1/2개', '4회분 · 원문의 배는 작은 서양배', '사과와 배의 껍질과 씨를 빼고 길게 썹니다.|찜기에 배를 먼저 8분쯤 찝니다.|사과를 넣고, 둘 다 으깨질 만큼 부드러워질 때까지 더 찝니다.|식혀서 줍니다.', 1],
-    ['smashed-avocado-and-banana', '아보카도 바나나매시', '아보카도 1/2개, 바나나 1/2개', '4회분 · 원문의 절반', '잘 익은 아보카도와 바나나를 그릇에 담습니다.|포크로 부드럽게 으깹니다.|색이 빨리 변하므로 그날 먹습니다.', 1],
-    ['sweet-potato-fingers', '고구마 스틱구이', '고구마 1개', '3회분 · 고구마는 작은 것', '오븐을 200도로 데웁니다.|고구마의 껍질을 벗겨 손가락 크기로 길게 썹니다.|기름을 얇게 바르고 20~30분, 으깨질 만큼 부드러워질 때까지 굽습니다.|식혀서 기름기를 닦아 줍니다.', 1],
   ];
   // parseQty는 rules.js의 것. 앱이 쓰는 레시피 모양으로 바꿈
-  const all = parseQty => LIST.map(([no, title, ings, note, how, snack]) => {
+  const all = parseQty => LIST.map(([no, title, ings, note, how]) => {
     const kr = /^\d+$/.test(no);
-    return { id: 'base_' + no, title, note, snack: !!snack, status: 'ok', sample: true, memo: '', steps: how.split('|').join('\n'),
+    return { id: 'base_' + no, title, note, snack: false, status: 'ok', sample: true, memo: '', steps: how.split('|').join('\n'),
       by: kr ? '만개의레시피' : 'NHS', link: kr ? 'https://www.10000recipe.com/recipe/' + no : `https://www.nhs.uk/best-start-in-life/baby/recipes-and-meal-ideas/${no}/`,
       ings: ings.split(', ').map(x => { const [name, ...q] = x.split(' '); return { name, ...parseQty(q.join(' '), name) }; }) };
   });
@@ -832,7 +813,8 @@ const Base = (() => {
 if (typeof module !== 'undefined') module.exports = Base;
 
 // 화면. 계산은 rules.js, 저장은 store.js.
-const R = Rules, SLOTS = R.SLOTS, BASE = Base.all(R.parseQty);
+// 간식은 쓰지 않음(전에 적은 간식 기록은 지우지 않고 화면에만 보이지 않음)
+const R = Rules, SLOTS = R.SLOTS.filter(s => s !== '간식'), BASE = Base.all(R.parseQty);
 const TOFU = '<svg class="em" viewBox="0 0 24 24"><path d="M3 8.5 12 5l9 3.5-9 4z" fill="#F7EFDB"/><path d="M3 8.5v7.5l9 4v-7.5z" fill="#E9DDBF"/><path d="M21 8.5v7.5l-9 4v-7.5z" fill="#D3C39C"/></svg>'; // 두부는 알맞은 그림 글자가 없어 직접 그림
 const EMO = {쌀가루:'🍚',밀가루:'🌾',전분:'🫙',들깨가루:'🫙',마늘:'🧄',미역:'🌿',레몬:'🍋',무:'🥬',깨:'🫙',올리브유:'🫙',간장:'🫙',된장:'🫙',소금:'🧂',식초:'🫙',오트밀:'🥣',식빵:'🍞',콩나물:'🌱',당근:'🥕',가지:'🍆',애호박:'🥒',오이:'🥒',두부:TOFU,순두부:TOFU,콩:'🫘',달걀:'🥚',메추리알:'🥚',소고기:'🥩',돼지고기:'🥓',닭고기:'🍗',오리고기:'🍗',브로콜리:'🥦',양파:'🧅',대파:'🌱',감자:'🥔',고구마:'🍠',버섯:'🍄',시금치:'🥬',배추:'🥬',양배추:'🥬',청경채:'🥬',상추:'🥬',토마토:'🍅',방울토마토:'🍅',옥수수:'🌽',단호박:'🎃',파프리카:'🫑',사과:'🍎',배:'🍐',바나나:'🍌',딸기:'🍓',블루베리:'🫐',귤:'🍊',포도:'🍇',수박:'🍉',복숭아:'🍑',아보카도:'🥑',생선:'🐟',연어:'🐟',대구:'🐟',고등어:'🐟',새우:'🦐',게살:'🦀',쌀:'🍚',밥:'🍚',국수:'🍜',소면:'🍜',파스타:'🍝',빵:'🍞',우유:'🥛',치즈:'🧀',요거트:'🥛',버터:'🧈',참기름:'🫙',들기름:'🫙',식용유:'🫙'};
 // 냉장고 칸. 재료 고르기와 먹어 본 재료도 같은 분류를 씀.
@@ -854,8 +836,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const find = (o, k) => o[k] || o[Object.keys(o).find(x => x.length > 1 && k.includes(x))];
 const emo = k => find(EMO, k) || '🥣', unitOf = k => find(UNIT_OF, k) || '개';
 const today = () => R.dstr(new Date());
-const nowSlot = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 10 ? '아침' : h < 14.5 ? '점심' : h < 17 ? '간식' : '저녁'; };
-const passedSlots = () => { const s = ['아침', '점심', '간식', '저녁']; return s.slice(0, s.indexOf(nowSlot())); };
+const nowSlot = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 10 ? '아침' : h < 14.5 ? '점심' : '저녁'; };
+const passedSlots = () => { return SLOTS.slice(0, SLOTS.indexOf(nowSlot())); };
 const DAY = '일월화수목금토', dayName = d => DAY[R.toDate(d).getDay()], md = d => `${+d.slice(5, 7)}월 ${+d.slice(8)}일`;
 const steps = u => R.isRaw(u) ? [50, 100, 150, 200] : [60, 120, 240, 360], half = u => R.isRaw(u) ? 50 : 60;
 const link = (s, hosts) => { try { const u = new URL(s); return u.protocol === 'https:' && (!hosts || hosts.some(h => u.hostname === h || u.hostname.endsWith('.' + h))) ? u.href : ''; } catch { return ''; } };
@@ -905,19 +887,22 @@ const stepsOf = r => (r.steps || r.memo || '').split('\n').map(x => x.trim()).fi
 const howto = (r, c) => { const st = stepsOf(r); return `<h3 class="h">조리법</h3>${st.length ? `<ol class="steps">${st.map(t => { const o = c.omit.filter(k => t.includes(k)); return `<li>${esc(t)}${o.length ? ` <b class="mark">${o.map(esc).join('·')} 빼기</b>` : ''}</li>`; }).join('')}</ol>` : `<p class="sub">적어 둔 조리법이 없습니다.${link(r.link) ? ' 「원본」에서 보거나' : ''} 「고치기」에서 적을 수 있습니다.</p>`}`; };
 const meal = (d = today(), s = ui.slot) => S.meals[R.mealId(d, s)];
 const origin = r => link(r.link) ? `<a class="btn gray" target="_blank" rel="noopener noreferrer" href="${esc(link(r.link))}">원본</a>` : '';
-const cook = (r, d, s) => { const m = meal(d, s), on = m?.status === 'planned' && m.recipeId === r.id; return `<button class="btn" data-a="pick" data-v="${esc(r.id)}" data-d="${d}" data-s="${s}" aria-pressed="${on}">쿠킹</button>`; };
+const cook = (r, d, s) => { const m = meal(d, s), on = m?.status === 'planned' && m.recipeId === r.id; return `<button class="btn" data-a="pick" data-v="${esc(r.id)}" data-d="${d}" data-s="${s}" aria-pressed="${on}">${on ? '선택됨' : '선택'}</button>`; };
 const badge = t => `<span class="badge">${esc(t)}</span>`;
-// 한 메뉴를 한 줄로. 이름을 누르면 조리법, 오른쪽은 「쿠킹」
+// 한 메뉴를 한 줄로. 이름을 누르면 조리법, 오른쪽은 「선택」
 const dish = x => { const c = R.check(x.r, S), on = meal()?.recipeId === x.r.id;
   return `<li class="dish ${on ? 'on' : ''}"><button class="nm" data-a="detail" data-v="${esc(x.r.id)}"><span class="ic" aria-hidden="true">${emo(mains(x.r)[0])}</span><span><b>${esc(x.r.title)}</b><span class="sub">${x.count ? `★ ${x.avg.toFixed(1)} · ` : ''}${esc(x.lack.length ? x.lack.map(i => i.name).join(', ') + ' 사기' : R.usedOf(x.r).map(i => i.name).join(', '))}${c.fresh.length ? ' · 처음 먹는 재료 있음' : ''}</span></span></button>${cook(x.r, today(), ui.slot)}</li>`; };
-// 장보기에서 산 것으로 표시한 재료. 재료 화면에서 「넣기」를 눌러야 냉장고로 들어감
+// 장보기에서 「선택」한 재료(pick)와 텔레그램으로 이미 보낸 재료(pick 없음). 보낸 것은 다시 보내지 않고, 재료 화면에서 「넣기」를 눌러야 냉장고로 들어감
 const bag = () => (S.settings.bag || {}).list || {};
-const toBuy = () => { const x = R.shopping(S, today()), no = i => !bag()[i.name]; return { need: x.need.filter(no), gain: x.gain.filter(no) }; };
+const picks = () => Object.keys(bag()).filter(k => bag()[k].pick), sent = () => Object.keys(bag()).filter(k => !bag()[k].pick);
+// X로 없앤 재료: 이레 동안 보이지 않음. 그 사이에 다른 메뉴가 그 재료를 필요로 하면 다시 보임
+const skips = () => Object.fromEntries(Object.entries((S.settings.skip || {}).list || {}).filter(([, x]) => R.diffDays(today(), x.at) < 7));
+const toBuy = () => { const x = R.shopping(S, today()), sk = skips(), no = i => !bag()[i.name] && !(sk[i.name] && (!i.amounts || i.titles.every(t => sk[i.name].titles.includes(t)))); return { need: x.need.filter(no), gain: x.gain.filter(no) }; };
 const seg = (a, list, cur) => `<div class="seg">${list.map(([v, t]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
 const views = v => `<button class="go2" data-a="view" data-v="${v}">${v}</button>`;
 const noRecipe = '<div class="empty"><p>모아 둔 레시피가 없습니다. 레시피를 추가하면 남은 재료에 맞춰 골라 드립니다.</p><div class="row"><button class="btn gray" data-a="sample">기본 레시피 넣기</button><button class="btn" data-a="addrecipe">레시피 추가</button></div></div>';
 
-const kindOf = r => r.snack ? '간식' : /밥|리조또|파스타|국수|소면|죽$|빵$/.test(r.title) ? '밥·면' : /(국|탕|수프|스프|찌개)$/.test(r.title) ? '국' : '반찬';
+const kindOf = r => /밥|리조또|파스타|국수|소면|죽$|빵$/.test(r.title) ? '밥·면' : /(국|탕|수프|스프|찌개)$/.test(r.title) ? '국' : '반찬';
 
 // ── 화면
 // 내가 직접 추가해 확인까지 마쳤고 아직 공유 목록에 올라가지 않은 레시피
@@ -937,11 +922,10 @@ const V = {
   재료() {
     const all = Object.values(S.stock), box = c => {
       const at = x => (CATS[c].indexOf(x.id) + 1) || 99, list = all.filter(x => catOf(x.id) === c).sort((a, b) => at(a) - at(b) || (a.id < b.id ? -1 : 1));
-      return `<section class="box ${{ 야채: 'drawer', 과일: 'drawer', '양념·소스': 'drawer' }[c] || 'shelf'}"><button class="lab" data-a="fridge" data-c="${c}" aria-label="${c} 칸에 재료 넣기"><b>${c.replace('달걀·유제품·두부', '달걀<br>유제품<br>두부').replace('·', '<br>')}</b><i aria-hidden="true">+</i></button><div class="its">${list.map(x => `<button class="it" data-a="fridge" data-c="${c}" data-v="${esc(x.id)}"><i aria-hidden="true">${emo(x.id)}</i><b>${esc(x.id)}</b><span>${x.always ? '항시' : esc(R.qtyText(x.n, R.unitFor(x.id, x.u)))}</span></button>`).join('')}</div></section>`;
+      return `<section class="box ${{ 야채: 'drawer', 과일: 'drawer', '양념·소스': 'drawer' }[c] || 'shelf'}" data-a="fridge" data-c="${c}"><button class="lab" data-a="fridge" data-c="${c}" aria-label="${c} 칸에 재료 넣기"><b>${c.replace('달걀·유제품·두부', '달걀<br>유제품<br>두부').replace('·', '<br>')}</b><i aria-hidden="true">+</i></button><div class="its">${list.map(x => `<button class="it" data-a="fridge" data-c="${c}" data-v="${esc(x.id)}"><i aria-hidden="true">${emo(x.id)}</i><b>${esc(x.id)}</b><span>${x.always ? '항시' : esc(R.qtyText(x.n, R.unitFor(x.id, x.u)))}</span></button>`).join('')}</div></section>`;
     };
-    return [`<h1>우리 집 냉장고</h1><p class="sub">${all.length ? `재료 ${all.length}가지가 있습니다.` : '칸을 눌러 남은 재료를 넣어 주세요.'}</p>`,
-      `${Object.keys(bag()).length ? `<div class="done"><p><b>장 본 재료 ${Object.keys(bag()).length}가지</b><br><span class="sub">${Object.keys(bag()).map(esc).join(', ')}</span></p><button class="btn" data-a="unpack">넣기</button></div>` : ''}<div class="fridge"><div class="inside">${Object.keys(CATS).map(box).join('')}</div><i class="leaf" aria-hidden="true"></i><i class="leaf r" aria-hidden="true"></i></div>`,
-      `<button class="btn gray" data-a="fridge">재료 넣기</button>${all.length ? '<button class="btn" data-a="today">식단 보기</button>' : ''}`];
+    return [`<h1>우리 집 냉장고</h1><p class="sub">${all.length ? `재료 ${all.length}가지가 있습니다. 칸을 누르면 재료를 넣습니다.` : '칸을 눌러 남은 재료를 넣어 주세요.'}</p>`,
+      `${sent().length ? `<div class="done"><p><b>장 본 재료 ${sent().length}가지</b><br><span class="sub">${sent().map(esc).join(', ')}</span></p><button class="btn" data-a="unpack">넣기</button></div>` : ''}<div class="fridge"><div class="inside">${Object.keys(CATS).map(box).join('')}</div></div>`, ''];
   },
   식단() { return ui.view === '오늘' ? V.오늘() : V.주간(); },
   오늘() {
@@ -953,7 +937,7 @@ const V = {
     const good = Object.values(S.recipes).filter(r => r.status === 'ok').map(r => ({ r, ...R.rating(S, r.id), ...R.split(r, stock) })).filter(x => x.avg >= 4 && !R.check(x.r, S).block.length).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 5);
     const group = (t, l, k) => l.length ? `<h2>${t}</h2><ul class="rows">${(ui.open === k ? l : l.slice(0, 6)).map(dish).join('')}</ul>${l.length > 6 ? `<button class="link wide" data-a="open" data-v="${k}">${ui.open === k ? '접기' : `${l.length}개 모두 보기`}</button>` : ''}` : '';
     return [head, `${m?.status === 'eaten' ? `<div class="done"><p><b>${esc(m.title)}</b><br><span class="sub">★ ${m.rating} · 먹은 기록이 있습니다</span></p><button class="link" data-a="cell" data-d="${d}" data-s="${ui.slot}">보기</button></div>`
-      : all.length ? group('지금 바로 가능', all.filter(x => !x.lack.length), 'now') + group('하나만 사면 가능', all.filter(x => x.lack.length === 1), 'one') + group('여러 가지를 사면 가능', all.filter(x => x.lack.length > 1), 'more') + '<p class="note">메뉴 이름을 누르면 조리법이 나옵니다.</p>' : `<p class="empty">${ui.slot}에 맞는 메뉴가 없습니다.${ui.slot === '간식' ? ' 레시피에서 「간식」으로 표시한 메뉴만 나옵니다.' : ''}</p>`}
+      : all.length ? group('지금 바로 가능', all.filter(x => !x.lack.length), 'now') + group('하나만 사면 가능', all.filter(x => x.lack.length === 1), 'one') + group('여러 가지를 사면 가능', all.filter(x => x.lack.length > 1), 'more') + '<p class="note">메뉴 이름을 누르면 조리법이 나옵니다.</p>' : `<p class="empty">${ui.slot}에 맞는 메뉴가 없습니다.</p>`}
       ${good.length ? `<h2>아이가 잘 먹은 순위</h2><ul class="rows">${good.map((x, i) => `<li><button class="item" data-a="detail" data-v="${esc(x.r.id)}"><span class="ic">${i + 1}</span><span><b>${esc(x.r.title)}</b></span><span class="go">★ ${x.avg.toFixed(1)}</span></button></li>`).join('')}</ul>` : ''}
       ${out.length ? `<button class="outs" data-a="outs">추천에서 뺀 레시피 ${out.length}개와 이유 보기</button>` : ''}`,
       `<button class="btn ${cur ? 'gray' : ''}" data-a="auto">자동으로 짜기</button>${cur ? `<button class="btn" data-a="ate" data-d="${d}" data-s="${ui.slot}">먹였어요</button>` : ''}`];
@@ -971,22 +955,25 @@ const V = {
       can ? '<button class="btn" data-a="auto">자동으로 짜기</button>' : ''];
   },
   장보기() {
-    const { need, gain } = toBuy(), m = ui.mall, got = Object.keys(bag());
-    const item = (k, sub, u, n) => {
-      const g = (S.foods[k] || {}).links || {}, fix = link(g[m], [m === 'oasis' ? 'oasis.co.kr' : 'kurly.com']);
-      const url = fix || (m === 'oasis' ? 'https://www.oasis.co.kr/product/search?keyword=' : 'https://www.kurly.com/search?sword=') + encodeURIComponent(k);
-      return `<li class="shop"><button class="ck" data-a="bought" aria-pressed="false" data-v="${esc(k)}" data-u="${esc(u || '')}" data-n="${n || ''}" aria-label="${esc(k)} 샀어요"></button><button class="nm" data-a="goods" data-v="${esc(k)}" aria-label="${esc(k)}, 늘 사는 상품 ${fix ? '바꾸기' : '정하기'}"><b>${esc(k)}</b><span class="sub">${esc(sub)}</span></button><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(url)}" aria-label="${esc(k)} 담으러 가기">담기</a></li>`;
-    };
-    return [`<h1>${need.length ? `재료 ${need.length}가지만<br>사면 됩니다` : '지금 꼭 살 재료는<br>없습니다'}</h1>${seg('mall', [['oasis', '오아시스'], ['kurly', '컬리']], m)}`,
-      `${need.length ? `<h2>정한 식단에 필요한 재료</h2><ul class="rows">${need.map(x => { const a = Object.entries(x.amounts); return item(x.name, `${a.length ? a.map(([u, n]) => R.qtyText(n, u)).join(' + ') + ' · ' : ''}${x.titles[0]}${x.titles.length > 1 ? ` 외 ${x.titles.length - 1}개` : ''}`, a[0]?.[0], a[0]?.[1]); }).join('')}</ul>` : ''}
-      ${gain.length ? `<h2>사 두면 좋은 재료</h2><ul class="rows">${gain.slice(0, 5).map(x => item(x.name, `메뉴 ${x.titles.length}개를 더 만들 수 있습니다`, x.u)).join('')}</ul>` : ''}${got.length ? `<h2>산 것</h2><ul class="rows">${got.map(k => `<li class="shop got"><button class="ck" data-a="bought" data-v="${esc(k)}" aria-pressed="true" aria-label="${esc(k)} 산 것 취소"></button><b>${esc(k)}</b></li>`).join('')}</ul><button class="link wide" data-a="bagclear">산 것 비우기</button>` : ''}${need.length || gain.length ? '<p class="note">산 것은 왼쪽 동그라미를 누릅니다. 이름을 누르면 늘 사는 상품을 정할 수 있습니다.</p>' : ''}`, m === 'oasis' ? '<button class="btn" data-a="order">텔레그램으로 장바구니에 담기</button>' : ''];
+    const { need, gain } = toBuy(), m = ui.mall, on = picks(), done = sent(), hid = Object.keys(skips()).length, all = R.shopping(S, today()).need;
+    const amt = x => Object.entries(x.amounts || {}).map(([u, n]) => R.qtyText(n, u)).join(' + '), info = x => [amt(x), x.titles[0] + (x.titles.length > 1 ? ` 외 ${x.titles.length - 1}개` : '')].filter(Boolean).join(' · ');
+    const name = (k, sub) => `<button class="nm" data-a="goods" data-v="${esc(k)}" aria-label="${esc(k)}, 늘 사는 상품 정하기"><b>${esc(k)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button>`, x = (act, k, t) => `<button class="x" data-a="${act}" data-v="${esc(k)}" aria-label="${esc(k)} ${t}">×</button>`;
+    const item = (k, sub, u, n) => `<li class="shop">${name(k, sub)}<button class="btn" data-a="bought" data-v="${esc(k)}" data-u="${esc(u || '')}" data-n="${n || ''}" aria-label="${esc(k)} 선택">선택</button>${x('skip', k, '목록에서 없애기')}</li>`;
+    const open = k => { const g = (S.foods[k] || {}).links || {}, fix = link(g[m], [m === 'oasis' ? 'oasis.co.kr' : 'kurly.com']); return fix || (m === 'oasis' ? 'https://www.oasis.co.kr/product/search?keyword=' : 'https://www.kurly.com/search?sword=') + encodeURIComponent(k); };
+    const mine = k => { const y = all.find(i => i.name === k); return `<li class="shop got">${name(k, y ? info(y) : '')}<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(open(k))}" aria-label="${esc(k)} 상품 열기">열기</a>${x('bought', k, '선택 취소')}</li>`; };
+    return [`<h1>${need.length ? `재료 ${need.length}가지가<br>더 필요합니다` : on.length ? `재료 ${on.length}가지를<br>선택했습니다` : '지금 꼭 살 재료는<br>없습니다'}</h1>${seg('mall', [['oasis', '오아시스'], ['kurly', '컬리']], m)}`,
+      `${need.length ? `<h2>정한 식단에 필요한 재료</h2><ul class="rows">${need.map(i => { const a = Object.entries(i.amounts); return item(i.name, info(i), a[0]?.[0], a[0]?.[1]); }).join('')}</ul>` : ''}
+      ${gain.length ? `<h2>사 두면 좋은 재료</h2><ul class="rows">${gain.slice(0, 5).map(i => item(i.name, `메뉴 ${i.titles.length}개를 더 만들 수 있습니다`, i.u)).join('')}</ul>` : ''}
+      ${hid ? `<button class="link wide" data-a="skipback">없앤 재료 ${hid}가지 다시 보기</button>` : ''}
+      ${on.length ? `<h2>선택한 재료 ${on.length}가지</h2><ul class="rows chosen">${on.map(mine).join('')}</ul>${m === 'kurly' ? '<button class="link wide" data-a="bagdone">선택한 재료를 모두 샀습니다</button>' : ''}` : need.length || gain.length ? `<p class="note">「선택」을 누른 재료가 아래에 모이고, ${m === 'oasis' ? '그것만 장바구니에 담습니다.' : '「열기」로 컬리에서 볼 수 있습니다.'}</p>` : ''}
+      ${done.length ? `<h2>장 본 재료</h2><ul class="rows sent">${done.map(mine).join('')}</ul><p class="note">집에 도착하면 재료 화면에서 「넣기」를 누릅니다.</p>` : ''}`, m === 'oasis' ? `<button class="btn${on.length ? '' : ' gray'}" data-a="order">텔레그램으로 장바구니에 담기</button>` : ''];
   },
   레시피() {
-    const kinds = ['전체', '밥·면', '국', '반찬', '간식'], all = Object.values(S.recipes).map(r => ({ r, ...R.rating(S, r.id) })), wait = all.filter(x => x.r.status === 'wait'), ok = all.filter(x => x.r.status === 'ok').sort((a, b) => b.avg - a.avg || b.count - a.count);
+    const kinds = ['전체', '밥·면', '국', '반찬'], all = Object.values(S.recipes).map(r => ({ r, ...R.rating(S, r.id) })), wait = all.filter(x => x.r.status === 'wait'), ok = all.filter(x => x.r.status === 'ok').sort((a, b) => b.avg - a.avg || b.count - a.count);
     const row = (x, sub, go, act) => `<li><button class="item" data-a="${act}" data-v="${esc(x.r.id)}"><span class="ic" aria-hidden="true">${emo(mains(x.r)[0])}</span><span><b>${esc(x.r.title)}</b><span class="sub">${esc(sub)}</span></span><span class="go">${go}</span></button></li>`;
-    const mine = ownWait(), show = ok.filter(x => (ui.kind || '전체') === '전체' || kindOf(x.r) === ui.kind), ask = ok.filter(x => { const c = R.check(x.r, S); return !c.block.length && c.unknown.length; }).length;
+    const mine = ownWait(), show = ok.filter(x => (ui.kind || '전체') === '전체' || kindOf(x.r) === ui.kind), ask = ok.filter(x => { const c = R.check(x.r, S); return !x.r.snack && !c.block.length && c.unknown.length; }).length;
     return ['<h1>모아 둔 레시피</h1>', !all.length ? noRecipe : `${mine.length ? `<div class="done"><p><b>내가 추가한 레시피 ${mine.length}개</b><br><span class="sub">함께 보는 사람에게 보냅니다. 쿠킹봇 주인만 쓸 수 있습니다.</span><br><button class="link" data-a="shareoff">숨기기</button></p><button class="btn" data-a="share">공유하기</button></div>` : ''}${wait.length ? `<h2>재료를 확인해 주세요 (${wait.length}개)</h2><ul class="rows">${(ui.wait ? wait : wait.slice(0, 5)).map(x => row(x, [x.r.by, mains(x.r).slice(0, 3).join(', ')].filter(Boolean).join(' · '), '확인', 'edit')).join('')}</ul>${wait.length > 5 ? `<button class="link wide" data-a="allwait">${ui.wait ? '접기' : `${wait.length}개 모두 보기`}</button>` : ''}` : ''}
-      ${ok.length ? `<h2>잘 먹은 순서</h2>${ok.length > 8 ? seg('kind', kinds.map(k => [k, k]), ui.kind || '전체') : ''}${ask ? `<div class="done"><p><b>${ask}개는 아직 추천하지 않습니다</b><br><span class="sub">먹어 본 재료를 고르면 추천에 들어갑니다.</span></p><button class="btn" data-a="settings">고르기</button></div>` : ''}${show.length ? '' : '<p class="sub">이 종류의 레시피가 없습니다.</p>'}<ul class="rows">${show.map(x => { const c = R.check(x.r, S); return row(x, c.block.length ? '추천에서 뺌' : c.unknown.length ? '먹어 봤는지 확인 필요' : [x.r.sample ? '기본' : x.r.by, x.r.snack ? '간식' : ''].filter(Boolean).join(' · ') || mains(x.r).slice(0, 3).join(', '), x.count ? '★ ' + x.avg.toFixed(1) : '', 'detail'); }).join('')}</ul>` : ''}`,
+      ${ok.length ? `<h2>잘 먹은 순서</h2>${ok.length > 8 ? seg('kind', kinds.map(k => [k, k]), ui.kind || '전체') : ''}${ask ? `<div class="done"><p><b>${ask}개는 아직 추천하지 않습니다</b><br><span class="sub">먹어 본 재료를 고르면 추천에 들어갑니다.</span></p><button class="btn" data-a="settings">고르기</button></div>` : ''}${show.length ? '' : '<p class="sub">이 종류의 레시피가 없습니다.</p>'}<ul class="rows">${show.map(x => { const c = R.check(x.r, S); return row(x, c.block.length ? '추천에서 뺌' : c.unknown.length ? '먹어 봤는지 확인 필요' : [x.r.sample ? '기본' : x.r.by, x.r.snack ? '간식이라 추천하지 않음' : ''].filter(Boolean).join(' · ') || mains(x.r).slice(0, 3).join(', '), x.count ? '★ ' + x.avg.toFixed(1) : '', 'detail'); }).join('')}</ul>` : ''}`,
       all.length ? '<button class="btn" data-a="addrecipe">레시피 추가</button>' : ''];
   },
 };
@@ -1039,10 +1026,10 @@ const A = {
     const was = ui.tab, open = was === '홈' && b.v !== '홈', shut = was !== '홈' && b.v === '홈', move = (open || shut) && !matchMedia('(prefers-reduced-motion:reduce)').matches;
     let box = open && e && (e.querySelector('.gl') || e).getBoundingClientRect(); $$('.ghost').forEach(x => x.remove()); const g = move && (shut || box) ? ghost() : null;
     if (shut) ui.slot = nowSlot(); if (open) { if (b.v === '식단' && !b.week) { ui.view = '오늘'; ui.week = ''; } history.pushState({ app: 1 }, ''); }
-    ui.tab = b.v; $('#toast').hidden = true; draw(); scrollTo(0, 0); if (was !== '재료') $('.fridge')?.classList.add('opening'); // 들어올 때만 문이 열림
+    ui.tab = b.v; $('#toast').hidden = true; draw(); scrollTo(0, 0);
     if (g) { if (shut) box = $(`.dock [data-v="${was}"] .gl`).getBoundingClientRect(); zoom(g, open, box); }
   },
-  goweek(b, e) { ui.view = '이번 주'; ui.week = ''; A.tab({ v: '식단', week: 1 }, e); }, today() { ui.view = '오늘'; A.tab({ v: '식단' }); },
+  goweek(b, e) { ui.view = '이번 주'; ui.week = ''; A.tab({ v: '식단', week: 1 }, e); },
   view(b) { ui.view = b.v; ui.week = ''; draw(); scrollTo(0, 0); }, slot(b) { ui.slot = b.v; draw(); }, mall(b) { ui.mall = b.v; draw(); }, week(b) { ui.week = R.addDays(ui.week || today(), +b.n); draw(); },
   open(b) { ui.open = ui.open === b.v ? '' : b.v; draw(); }, close, hush() { $('#toast').hidden = true; },
   async undo() { const p = undo; undo = null; $('#toast').hidden = true; if (p) await commit(s => p.forEach(x => { if (x.before) s[x.store][x.id] = structuredClone(x.before); else delete s[x.store][x.id]; })); },
@@ -1122,11 +1109,13 @@ const A = {
     if (s.recipes[m.recipeId]) s.meals[b.v] = { id: m.id, date: m.date, slot: m.slot, recipeId: m.recipeId, title: m.title, status: 'planned' }; else delete s.meals[b.v]; }, '먹은 기록을 취소하고 쓴 재료를 되돌렸습니다.')) close(); },
 
   // 장보기
-  // 산 것 표시는 장보기 안에서만 바뀜. 산 양은 필요한 양을 개나 50g 단위로 올려 기억함
-  async bought(b) { await commit(s => { const l = { ...(s.settings.bag || {}).list }; if (l[b.v]) delete l[b.v]; else { const w = R.unitFor(b.v, S.stock[b.v]?.u || b.u || unitOf(b.v)), u = UN.includes(w) ? w : unitOf(b.v), n = +b.n && R.sameUnit(b.v, u, b.u) ? +b.n : 0; l[b.v] = { n: R.isRaw(u) ? Math.max(100, Math.ceil(n / 50) * 50) : Math.max(120, Math.ceil(n / 120) * 120), u }; } s.settings.bag = { id: 'bag', list: l }; }); },
-  async bagclear() { await commit(s => { delete s.settings.bag; }, '산 것 표시를 비웠습니다.'); },
-  async unpack() { await commit(s => { for (const [k, x] of Object.entries(bag())) { const o = s.stock[k]; if (o?.always) continue; s.stock[k] = { id: k, u: x.u, n: x.n + (o && R.sameUnit(k, o.u, x.u) ? o.n : 0) }; } delete s.settings.bag; }, '장 본 재료를 넣었습니다. 재료를 누르면 양을 고칠 수 있습니다.'); },
-  goods(b) { const g = (S.foods[b.v] || {}).links || {}; sheet(`<h2>${emo(b.v)} 늘 사는 ${esc(b.v)}</h2><p class="sub">상품 주소를 넣어 두면 「담으러 가기」를 누를 때 그 상품이 바로 열립니다.</p><label>오아시스 상품 주소<input id="f1" inputmode="url" value="${esc(g.oasis)}"></label><label>컬리 상품 주소<input id="f2" inputmode="url" value="${esc(g.kurly)}"></label>${btns('정하기', 'goodssave', b.v)}`); },
+  // 「선택」하면 아래로 모이고 다시 누르면(X) 위로 돌아감. 살 양은 필요한 양을 개나 50g 단위로 올려 기억함
+  async bought(b) { await commit(s => { const l = { ...(s.settings.bag || {}).list }; if (l[b.v]) delete l[b.v]; else { const w = R.unitFor(b.v, S.stock[b.v]?.u || b.u || unitOf(b.v)), u = UN.includes(w) ? w : unitOf(b.v), n = +b.n && R.sameUnit(b.v, u, b.u) ? +b.n : 0; l[b.v] = { n: R.isRaw(u) ? Math.max(100, Math.ceil(n / 50) * 50) : Math.max(120, Math.ceil(n / 120) * 120), u, pick: true }; } s.settings.bag = { id: 'bag', list: l }; }); },
+  async skip(b) { const x = R.shopping(S, today()).need.find(i => i.name === b.v); await commit(s => { s.settings.skip = { id: 'skip', list: { ...skips(), [b.v]: { at: today(), titles: x ? x.titles : [] } } }; }, `목록에서 없앴습니다: ${b.v}`); },
+  async bagdone() { await commit(s => { for (const x of Object.values(s.settings.bag.list)) delete x.pick; }); },
+  async skipback() { await commit(s => { delete s.settings.skip; }); },
+  async unpack() { await commit(s => { const got = sent(), l = { ...s.settings.bag.list }; for (const k of got) { const x = l[k], o = s.stock[k]; delete l[k]; if (o?.always) continue; s.stock[k] = { id: k, u: x.u, n: x.n + (o && R.sameUnit(k, o.u, x.u) ? o.n : 0) }; } if (Object.keys(l).length) s.settings.bag = { id: 'bag', list: l }; else delete s.settings.bag; }, '장 본 재료를 넣었습니다. 재료를 누르면 양을 고칠 수 있습니다.'); },
+  goods(b) { const g = (S.foods[b.v] || {}).links || {}; sheet(`<h2>${emo(b.v)} 늘 사는 ${esc(b.v)}</h2><p class="sub">상품 주소를 넣어 두면 「열기」를 누를 때 그 상품이 바로 열리고, 장바구니에도 그 상품을 담습니다.</p><label>오아시스 상품 주소<input id="f1" inputmode="url" value="${esc(g.oasis)}"></label><label>컬리 상품 주소<input id="f2" inputmode="url" value="${esc(g.kurly)}"></label>${btns('정하기', 'goodssave', b.v)}`); },
   async goodssave(b) {
     const links = {};
     for (const [q, key, host, name] of [['#f1', 'oasis', 'oasis.co.kr', '오아시스'], ['#f2', 'kurly', 'kurly.com', '컬리']]) { const t = $(q).value.trim(); if (!t) continue; if (!(links[key] = link(t, [host]))) { fail(name + ' 상품 주소가 아닙니다. 주소를 다시 확인해 주세요.'); return $(q).focus(); } }
@@ -1135,15 +1124,15 @@ const A = {
 
   // PC로 보내기: 고른 재료와 조건을 글로 만들어 공유하거나 복사함
   order() {
-    const { need, gain } = toBuy(), o = { pick: 'past', must: '', not: '', max: '', ...S.settings.order }, all = [...need.map(x => x.name), ...gain.slice(0, 5).map(x => x.name)];
-    A.need = need; sheet(`<h2>장바구니에 담을 재료</h2><p class="sub">텔레그램 봇 대화로 보내면 PC가 오아시스 장바구니에 바로 담습니다. 결제는 하지 않습니다.</p>${chips(all, need.map(x => x.name), 'order')}
+    const o = { pick: 'past', must: '', not: '', max: '', ...S.settings.order };
+    A.need = R.shopping(S, today()).need; sheet(`<h2>장바구니에 담을 재료</h2><p class="sub">텔레그램 봇 대화로 보내면 PC가 오아시스 장바구니에 바로 담습니다. 결제는 하지 않습니다.</p>${picks().length ? `<p class="need"><span class="sub">선택한 재료 ${picks().length}가지</span><br><b>${picks().map(esc).join(', ')}</b></p>` : '<p class="need sub">선택한 재료가 없습니다. 살 것을 아래에 적거나, 닫고 「선택」을 눌러 주세요.</p>'}
     <label>더 살 것<input id="f1" placeholder="예: 우유, 사과" autocomplete="off"></label><h3 class="h">고르는 기준</h3><div class="amt two" id="pick">${[['past', '전에 산 것'], ['cheap', '저렴한 것'], ['rate', '평점 높은 것']].map(([v, t]) => `<button data-a="orderpick" data-v="${v}" aria-pressed="${o.pick === v}">${t}</button>`).join('')}</div>
     <label>꼭 들어갈 말<input id="f2" value="${esc(o.must)}" placeholder="예: 국산" autocomplete="off"></label><label>뺄 말<input id="f3" value="${esc(o.not)}" placeholder="예: 냉동, 수입" autocomplete="off"></label><label>상품 하나의 최대 금액(원)<input id="f4" inputmode="numeric" value="${esc(o.max)}" placeholder="비워 두면 제한 없음" autocomplete="off"></label>
     <div class="row"><button class="btn gray" data-a="ordersend" data-v="copy">글 복사</button><button class="btn" data-a="ordersend" data-v="share">보내기</button></div><button class="link wide" data-a="close">닫기</button>`);
   },
   orderpick(b, e) { [...e.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === e)); },
   async ordersend(b) {
-    const names = [...new Set([...chosen('order'), ...$('#f1').value.split(/[,，]/).map(R.canon).filter(Boolean)])], max = $('#f4').value.replace(/[,원\s]/g, '');
+    const names = [...new Set([...picks(), ...$('#f1').value.split(/[,，]/).map(R.canon).filter(Boolean)])], max = $('#f4').value.replace(/[,원\s]/g, '');
     if (!names.length) return fail('담을 재료를 한 가지 이상 골라 주세요.'); if (names.length > 20) return fail('한 번에 20가지까지 보낼 수 있습니다.');
     if (names.some(k => !/^[가-힣A-Za-z][가-힣A-Za-z0-9 ]{0,19}$/.test(k))) return fail('재료 이름은 글자로 20자까지 적어 주세요.');
     if (max && !/^\d{1,7}$/.test(max)) { fail('최대 금액은 숫자로 적어 주세요.'); return $('#f4').focus(); }
@@ -1153,7 +1142,7 @@ const A = {
     // 공유 창은 누른 직후에만 열리므로 저장보다 먼저 부름
     if (b.v === 'share' && navigator.share) try { await navigator.share({ text }); shared = true; } catch (e) { if (e.name === 'AbortError') return; }
     if (!shared) { const t = document.createElement('textarea'); t.value = text; $('#sheet').append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) { await commit(s => { s.settings.order = o; }); fail('복사하지 못했습니다. 아래 글을 길게 눌러 복사해 주세요.'); $('#sheet .in').insertAdjacentHTML('beforeend', `<textarea rows="8" readonly>${esc(text)}</textarea>`); return; } }
-    if (await commit(s => { s.settings.order = o; })) { close(); toast(shared ? '보냈습니다. 담은 결과는 텔레그램으로 옵니다.' : '복사했습니다. 텔레그램 봇 대화에 붙여 넣어 보내 주세요.'); }
+    if (await commit(s => { s.settings.order = o; const l = s.settings.bag?.list || {}; for (const k of names) if (l[k]) delete l[k].pick; })) { close(); toast(shared ? '보냈습니다. 담은 결과는 텔레그램으로 옵니다.' : '복사했습니다. 텔레그램 봇 대화에 붙여 넣어 보내 주세요.'); }
   },
 
   // 레시피
@@ -1227,7 +1216,7 @@ const A = {
   editor(r, found) { edit = r; sheet(`<h2>${found ? '재료가 맞나요?' : '레시피'}</h2>${found ? `<p class="sub">${r.ings.length ? `글에서 재료 ${r.ings.length}가지를 찾았습니다. 원본과 견주어 빠진 것이 없는지 확인해 주세요.` : '글에서 재료를 찾지 못했습니다. 직접 적어 주세요.'}</p>` : ''}
     ${S.recipes[r.id]?.status === 'wait' ? `<p class="sub">원본과 견주어 빠진 재료가 없는지 확인해 주세요.</p><div class="row">${origin(r)}<button class="btn gray" data-a="close">나중에</button></div>` : ''}<label>메뉴 이름<input id="f1" value="${esc(r.title)}" autocomplete="off"></label><h3 class="h">재료</h3><div id="irs">${(r.ings.length ? r.ings : [{ name: '' }]).map(irow).join('')}</div><button class="link" data-a="iradd">+ 재료 한 줄 더</button>
     <label>링크<input id="f2" inputmode="url" value="${esc(r.link)}" autocomplete="off"></label><label>계정<input id="f3" value="${esc(r.by)}" placeholder="예: @계정이름" autocomplete="off"></label><label>조리법 (한 줄에 한 단계)<textarea id="f4" rows="6" placeholder="예: 당근을 푹 익혀 으깹니다.">${esc(stepsOf(r).join('\n'))}</textarea></label>
-    <div class="amt two" style="margin-top:18px"><button data-a="snack" data-n="0" aria-pressed="${!r.snack}">식사</button><button data-a="snack" data-n="1" aria-pressed="${!!r.snack}">간식</button></div>
+    ${r.snack ? '<p class="sub" style="margin-top:18px">간식으로 받은 레시피는 추천하지 않습니다. 「식사」로 바꾸면 추천합니다.</p><div class="amt two"><button data-a="snack" data-n="0" aria-pressed="false">식사</button><button data-a="snack" data-n="1" aria-pressed="true">간식</button></div>' : ''}
     <div class="row">${S.recipes[r.id] ? '<button class="btn gray" data-a="askdel">지우기</button>' : '<button class="btn gray" data-a="later">나중에 확인</button>'}<button class="btn" data-a="recipesave">확인했어요</button></div>`); },
   snack(b, e) { edit.snack = b.n === '1'; [...e.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === e)); },
   iradd() { $('#irs').insertAdjacentHTML('beforeend', irow({ name: '' })); $('#irs').lastElementChild.firstElementChild.focus(); }, irdel(b, e) { e.parentNode.remove(); },
@@ -1250,6 +1239,7 @@ const A = {
   // 기본 레시피. 스스로 넣을 때는 전에 넣은 적 없는 것만 넣어, 지운 것이 되살아나지 않음. all이면 없는 것을 모두 넣음
   async basics(all) {
     if (!S.settings.baby) return; const had = (S.settings.base || {}).list || [], list = BASE.filter(r => !S.recipes[r.id] && (all || !had.includes(r.id)));
+    if (Object.values(S.recipes).some(r => r.sample && r.snack)) await commit(s => { for (const r of Object.values(s.recipes)) if (r.sample && r.snack) delete s.recipes[r.id]; });
     if (!all && BASE.every(r => had.includes(r.id))) return;
     if (await commit(s => { for (const r of list) s.recipes[r.id] = structuredClone(r); s.settings.base = { id: 'base', list: [...new Set([...had, ...BASE.map(r => r.id)])] }; }) && list.length) toast(`간을 하지 않은 기본 레시피 ${list.length}개를 넣었습니다.`);
   },
