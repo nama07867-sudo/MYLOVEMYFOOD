@@ -357,6 +357,11 @@ body.cold nav button{color:#B9BABF}body.cold nav [aria-current]{color:#fff}
 body.cold nav [aria-current] svg{fill:none;stroke:var(--squash)}
 body.cold #toast{background:#4A4C51}
 body.cold #head :focus-visible,body.cold #main>.done :focus-visible,body.cold nav :focus-visible,body.cold #cta :focus-visible{outline-color:#fff}
+/* 첫 설정: 시작하기를 늘 보이게 */
+.start{position:sticky;bottom:0;margin:14px -20px calc(-24px - env(safe-area-inset-bottom));padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#f2f2f700,var(--paper) 14px)}
+.start .btn{margin:0;min-height:56px}
+.done .link{text-align:left}
+#sheet .row+.sub{margin-top:14px}
 </style>
 </head>
 <body>
@@ -687,7 +692,22 @@ const Rules = (() => {
     return o;
   }
 
-  return { PICKS, orderText, parseOrder, BASE, SLOTS, UNITS, ALLERGY, isRaw, qtyText, canon, parseQty, parseIngredients, parseSteps, splitPost, allergyHit, isSeasoning: k => OMIT.test(k), unitFor, sameUnit, check, candidates, fillWeek, shopping, split, stockAt, compare, useUp, usedOf, rating, dstr, addDays, diffDays, weekOf, toDate, mealId };
+  // 직접 추가한 레시피를 봇으로 보내는 글. 메모, 별점, 알레르기는 넣지 않음. parseRecipes로 그대로 되읽힘
+  const flat = s => String(s || '').replace(/\s+/g, ' ').trim();
+  function recipeText(list) {
+    return ['[쿠킹 레시피]', ...list.map(r => ['', '■ ' + flat(r.title), '번호: ' + r.id, ...(r.link ? ['원본: ' + r.link] : []), ...(r.by ? ['계정: ' + flat(r.by)] : []), ...(r.snack ? ['구분: 간식'] : []), ...r.ings.map(i => `- ${flat(i.name)} / ${i.n == null ? '' : qtyText(i.n, i.u)}`.trim()), ...String(r.steps || '').split('\n').map(flat).filter(Boolean).map((s, i) => `${i + 1}) ${s}`)].join('\n'))].join('\n');
+  }
+  function parseRecipes(text) {
+    const out = []; let r = null; if (!/^\[쿠킹 레시피\]\s*$/m.test(text)) return out;
+    for (const l of String(text).split(/\r?\n/).map(x => x.trim())) {
+      let m; if ((m = l.match(/^■ (.+)$/))) { r = { id: '', title: m[1].slice(0, 60), ings: [], steps: [], link: '', by: '', snack: false }; out.push(r); continue; }
+      if (!r) continue;
+      if ((m = l.match(/^번호: ([\w-]{1,40})$/))) r.id = m[1]; else if ((m = l.match(/^원본: (https:\/\/\S{1,500})$/))) r.link = m[1]; else if ((m = l.match(/^계정: (.+)$/))) r.by = m[1].slice(0, 40); else if (l === '구분: 간식') r.snack = true;
+      else if ((m = l.match(/^- (.+?) \/\s*([^/]*(?:\/\d+[^/]*)?)$/))) { const q = parseQty(m[2], m[1]); r.ings.push({ name: m[1].slice(0, 30), ...(q || { n: null, u: '' }) }); } else if ((m = l.match(/^\d+\) (.+)$/))) r.steps.push(m[1]);
+    }
+    return out.filter(x => x.id && x.ings.length).map(x => ({ ...x, steps: x.steps.join('\n') }));
+  }
+  return { recipeText, parseRecipes, PICKS, orderText, parseOrder, BASE, SLOTS, UNITS, ALLERGY, isRaw, qtyText, canon, parseQty, parseIngredients, parseSteps, splitPost, allergyHit, isSeasoning: k => OMIT.test(k), unitFor, sameUnit, check, candidates, fillWeek, shopping, split, stockAt, compare, useUp, usedOf, rating, dstr, addDays, diffDays, weekOf, toDate, mealId };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;
 
@@ -827,6 +847,8 @@ const views = v => `<button class="go2" data-a="view" data-v="${v}">${v}</button
 const noRecipe = '<div class="empty"><p>모아 둔 레시피가 없습니다. 레시피를 추가하면 남은 재료에 맞춰 골라 드립니다.</p><div class="row"><button class="btn gray" data-a="sample">예시로 둘러보기</button><button class="btn" data-a="addrecipe">레시피 추가</button></div></div>';
 
 // ── 화면
+// 내가 직접 추가해 확인까지 마쳤고 아직 공유 목록에 올라가지 않은 레시피
+const ownWait = () => { const up = (S.settings.imported || {}).list || [], sh = S.settings.share || {}; return !S.settings.inbox || sh.off ? [] : Object.values(S.recipes).filter(r => /^r/.test(r.id) && !r.sample && r.status === 'ok' && !up.includes('own_' + r.id) && !(Date.now() - (sh.sent?.[r.id] || 0) < 600000)); };
 const V = {
   홈() {
     const d = today(), m = meal(), stock = Object.values(S.stock), { need } = toBuy(), wait = Object.values(S.recipes).filter(x => x.status === 'wait').length;
@@ -889,7 +911,8 @@ const V = {
   레시피() {
     const all = Object.values(S.recipes).map(r => ({ r, ...R.rating(S, r.id) })), wait = all.filter(x => x.r.status === 'wait'), ok = all.filter(x => x.r.status === 'ok').sort((a, b) => b.avg - a.avg || b.count - a.count);
     const row = (x, sub, go, act) => `<li><button class="item" data-a="${act}" data-v="${esc(x.r.id)}"><span class="ic" aria-hidden="true">${emo(mains(x.r)[0])}</span><span><b>${esc(x.r.title)}</b><span class="sub">${esc(sub)}</span></span><span class="go">${go}</span></button></li>`;
-    return ['<h1>모아 둔 레시피</h1>', !all.length ? noRecipe : `${wait.length ? `<h2>재료를 확인해 주세요 (${wait.length}개)</h2><ul class="rows">${(ui.wait ? wait : wait.slice(0, 5)).map(x => row(x, [x.r.by, mains(x.r).slice(0, 3).join(', ')].filter(Boolean).join(' · '), '확인', 'edit')).join('')}</ul>${wait.length > 5 ? `<button class="link wide" data-a="allwait">${ui.wait ? '접기' : `${wait.length}개 모두 보기`}</button>` : ''}` : ''}
+    const mine = ownWait();
+    return ['<h1>모아 둔 레시피</h1>', !all.length ? noRecipe : `${mine.length ? `<div class="done"><p><b>내가 추가한 레시피 ${mine.length}개</b><br><span class="sub">함께 보는 사람에게 보냅니다. 쿠킹봇 주인만 쓸 수 있습니다.</span><br><button class="link" data-a="shareoff">숨기기</button></p><button class="btn" data-a="share">공유하기</button></div>` : ''}${wait.length ? `<h2>재료를 확인해 주세요 (${wait.length}개)</h2><ul class="rows">${(ui.wait ? wait : wait.slice(0, 5)).map(x => row(x, [x.r.by, mains(x.r).slice(0, 3).join(', ')].filter(Boolean).join(' · '), '확인', 'edit')).join('')}</ul>${wait.length > 5 ? `<button class="link wide" data-a="allwait">${ui.wait ? '접기' : `${wait.length}개 모두 보기`}</button>` : ''}` : ''}
       ${ok.length ? `<h2>잘 먹은 순서</h2><ul class="rows">${ok.map(x => { const c = R.check(x.r, S); return row(x, c.block.length ? '추천에서 뺌' : c.unknown.length ? '먹어 봤는지 확인 필요' : [x.r.sample ? '예시' : x.r.by, x.r.snack ? '간식' : ''].filter(Boolean).join(' · ') || mains(x.r).slice(0, 3).join(', '), x.count ? '★ ' + x.avg.toFixed(1) : '', 'detail'); }).join('')}</ul>` : ''}`,
       all.length ? '<button class="btn" data-a="addrecipe">레시피 추가</button>' : ''];
   },
@@ -1086,6 +1109,12 @@ const A = {
       if (!rs.length) { out.none.push({ link: l, by: p.by, title: p.text.trim().split('\n')[0].slice(0, 40) }); continue; }
       out.posts.push(p.id); rs.forEach((r, i) => out.list.push({ id: `ig_${p.id}_${i}`, title: r.title, ings: r.ings, steps: r.steps.join('\n'), link: l, by: p.by }));
     }
+    // 다른 사람이 직접 추가해 함께 보는 레시피. 내가 만든 것이면 「올라감」만 기억함
+    for (const r of Array.isArray(d.own) ? d.own : []) {
+      if (!r || !/^[\w-]{1,40}$/.test(r.id) || typeof r.title !== 'string' || !r.title || !Array.isArray(r.ings) || !r.ings.every(i => i && typeof i.name === 'string' && i.name && (i.n === null || i.n > 0) && typeof i.u === 'string')) throw new Error('함께 보는 레시피에 잘못된 기록이 있어 불러오지 않았습니다.');
+      const key = 'own_' + r.id; if (seen.has(key)) continue; out.posts.push(key);
+      if (!S.recipes[r.id]) out.list.push({ id: key, title: r.title, ings: r.ings.map(i => ({ name: i.name, n: i.n, u: i.u })), steps: String(r.steps || ''), link: link(r.link), by: String(r.by || ''), snack: !!r.snack });
+    }
     return out;
   },
   // 인터넷 주소로 열었을 때: 같은 주소의 잠긴 레시피 파일을 받아 이 기기의 열쇠로 풀고, 새 글만 「확인 전」으로 담음. 이 기기의 기록은 내보내지 않음
@@ -1096,11 +1125,21 @@ const A = {
     try { const r = await fetch('recipes.bin', { cache: 'no-store' }); if (!r.ok) throw 0; raw = new Uint8Array(await r.arrayBuffer()); } catch { return '지금은 받을 수 없습니다. 인터넷 연결을 확인해 주세요.'; }
     let d; try { const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']); d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)))); } catch { return '열쇠가 맞지 않습니다. 텔레그램 봇에게 「주소」라고 보내 새 주소를 받아 주세요.'; }
     let x; try { x = A.readposts(d); } catch (e) { return e.message; }
-    if (x.list.length || inbox.key !== key) { const ok = await commit(s => { s.settings.inbox = { id: 'inbox', key }; A.addposts(s, x); }); if (!ok) return '저장하지 못했습니다.'; }
+    if (x.posts.length || inbox.key !== key) { const ok = await commit(s => { s.settings.inbox = { id: 'inbox', key }; A.addposts(s, x); }); if (!ok) return '저장하지 못했습니다.'; }
     if (x.list.length) toast(`새 레시피 ${x.list.length}개를 받았습니다. 레시피 화면에서 재료를 확인해 주세요.`);
     return x.list.length ? `새 레시피 ${x.list.length}개를 받았습니다.` : '새 레시피가 없습니다.';
   },
-  addposts(s, x) { for (const r of x.list) s.recipes[r.id] ??= { ...r, memo: '', snack: false, status: 'wait' }; if (x.posts.length) s.settings.imported = { id: 'imported', list: [...new Set([...((s.settings.imported || {}).list || []), ...x.posts])] }; },
+  addposts(s, x) { for (const r of x.list) s.recipes[r.id] ??= { snack: false, ...r, memo: '', status: 'wait' }; if (x.posts.length) s.settings.imported = { id: 'imported', list: [...new Set([...((s.settings.imported || {}).list || []), ...x.posts])] }; },
+  // 직접 추가한 레시피 보내기: 봇 대화를 글이 채워진 채로 엶. 올라간 것이 확인되면 목록에서 빠지고, 10분 안에 확인되지 않으면 다시 보임
+  async share() {
+    const all = ownWait(), list = []; for (const r of all) { if (list.length && R.recipeText([...list, r]).length > 1500) break; list.push(r); } if (!list.length) return;
+    const text = R.recipeText(list), long = text.length > 3800; A.sharing = { ids: list.map(r => r.id), text };
+    sheet(`<h2>내 레시피 공유하기</h2><p class="sub">함께 보는 사람의 쿠킹에 들어갑니다. 메모와 별점은 보내지 않습니다.</p><ul class="rows">${list.map(r => `<li class="item"><span class="ic" aria-hidden="true">${emo(mains(r)[0])}</span><span><b>${esc(r.title)}</b><span class="sub">${esc(r.ings.map(i => i.name).join(', '))}</span></span></li>`).join('')}</ul>${all.length > list.length ? `<p class="sub">나머지 ${all.length - list.length}개는 보낸 뒤 이어서 보낼 수 있습니다.</p>` : ''}
+    ${long ? '<p class="fail">글이 너무 길어 보낼 수 없습니다. 조리법을 줄여 주세요.</p>' : `<div class="row"><button class="btn gray" data-a="sharecopy">글 복사</button><a class="btn" target="_blank" rel="noopener noreferrer" data-a="shared" href="https://t.me/only_for_morningsunshine_bot?text=${encodeURIComponent(text)}">텔레그램 열기</a></div><p class="sub">텔레그램이 열리면 채워진 글을 그대로 보내 주세요.</p>`}`);
+  },
+  async shared() { const now = Date.now(), ids = A.sharing.ids; if (await commit(s => { s.settings.share = { ...s.settings.share, id: 'share', sent: Object.fromEntries(ids.map(i => [i, now])) }; })) close(); },
+  async sharecopy() { const t = document.createElement('textarea'); t.value = A.sharing.text; $('#sheet').append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) return fail('복사하지 못했습니다. 「텔레그램 열기」를 눌러 주세요.'); await A.shared(); toast('복사했습니다. 쿠킹봇 대화에 붙여 넣어 보내 주세요.'); },
+  async shareoff() { await commit(s => { s.settings.share = { ...s.settings.share, id: 'share', off: !s.settings.share?.off }; }); if ($('#sheet').open) close(); },
   async syncnow() { const t = $('#key')?.value.trim() || '', k = (t.match(/(?:#k=|^)([\w-]{43})$/) || [])[1]; if (t && !k) return fail('봇이 보낸 주소를 그대로 붙여 넣어 주세요.');
     if (k) { if (location.hash) history.replaceState(history.state, '', location.pathname); if (!await commit(s => { s.settings.inbox = { id: 'inbox', key: k }; })) return; }
     const m = await A.sync(true); if (/^새 레시피/.test(m)) { close(); toast(m); } else fail(m || '봇이 보낸 주소를 붙여 넣어 주세요.'); },
@@ -1144,20 +1183,23 @@ const A = {
   async sample() { await commit(s => SAMPLES.forEach(([title, t, snack, how], i) => { const id = 'sample' + i; s.recipes[id] = { id, title, ings: R.parseIngredients(t), link: '', by: '', memo: '', steps: how, snack: !!snack, status: 'ok', sample: true }; }), '예시 레시피 6개를 넣었습니다. 설정에서 한 번에 지울 수 있습니다.'); },
 
   // 설정
-  setup() { sheet(`<h2>먼저 알려 주세요</h2><p class="sub">이 기기 안에만 저장합니다. 나중에 설정에서 고칠 수 있습니다.</p>${A.form()}<button class="btn wide" data-a="babysave">시작하기</button><label class="file wide">백업 파일 불러오기<input type="file" id="file" accept=".json,application/json"></label>`); },
+  setup() { sheet(`<h2>먼저 알려 주세요</h2><p class="sub">이 기기 안에만 저장합니다. 나중에 설정에서 고칠 수 있습니다.</p>${/^http/.test(location.protocol) && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches ? '<p class="ask">홈 화면에 추가해 쓰실 분은 먼저 추가한 뒤, 그 아이콘으로 열어 설정해 주세요. 여는 곳마다 기록이 따로 저장됩니다.</p>' : ''}${A.form()}<label class="file wide">백업 파일 불러오기<input type="file" id="file" accept=".json,application/json"></label><div class="start"><button class="btn wide" data-a="babysave">시작하기</button></div>`); },
+  // 첫 설정에서 하나라도 골랐는지. 골랐으면 창을 그냥 닫거나 다른 앱으로 가도 저장함
+  picked: () => !S.settings.baby && !!$('#al2') && (chosen('al').length + chosen('ok').length > 0 || !!($('#al2').value + $('#ok2').value).trim()),
   form() { const al = baby().allergies, ok = Object.values(S.foods).filter(f => f.ok).map(f => f.id), base = Object.keys(R.ALLERGY);
     return `<h3 class="h">알레르기가 있거나 먹고 탈이 난 재료</h3><p class="sub">고른 재료가 든 메뉴는 추천하지 않습니다. 없으면 고르지 않습니다.</p>${chips([...new Set([...base, ...al])], al, 'al')}<label>그 밖의 알레르기<input id="al2" placeholder="예: 키위, 복숭아" autocomplete="off"></label>
     <div class="hh"><h3 class="h">이미 먹어 봤고 괜찮았던 재료</h3><button class="link" data-a="all" data-c="">전체 선택</button></div><p class="sub">전체를 고른 뒤 먹어 보지 않은 것만 다시 눌러 빼면 빠릅니다.</p>${Object.keys(CATS).map(c => { const l = [...new Set([...CATS[c], ...ok.filter(k => catOf(k) === c)])].filter(k => !R.isSeasoning(k)); return `<div class="hh sm"><b>${c}</b><button class="link" data-a="all" data-c="${c}">모두</button></div><div data-g="${c}">${chips(l, ok, 'ok')}</div>`; }).join('')}<label>그 밖에 먹어 본 재료<input id="ok2" placeholder="쉼표로 나누어 적기" autocomplete="off"></label>`; },
   // 전체 선택: 알레르기나 이상 반응이 있는 재료는 고르지 않음. 이미 모두 골랐으면 모두 해제
   all(b) { const al = [...chosen('al'), ...$('#al2').value.split(/[,，]/).map(R.canon).filter(Boolean)], l = $$(`${b.c ? `[data-g="${b.c}"] ` : ''}[data-chips=ok] button`).filter(e => !R.allergyHit(e.dataset.v, al) && !S.foods[e.dataset.v]?.bad), on = l.some(e => e.getAttribute('aria-pressed') !== 'true'); l.forEach(e => e.setAttribute('aria-pressed', on)); },
-  async babysave() {
+  async babysave() { if (await A.babykeep()) { close(); A.sync(); } },
+  babykeep() {
     const list = q => $(q).value.split(/[,，]/).map(R.canon).filter(Boolean), al = [...new Set([...chosen('al'), ...list('#al2')])], ok = new Set([...chosen('ok'), ...list('#ok2')]);
-    if (await commit(s => { s.settings.baby = { ...s.settings.baby, id: 'baby', allergies: al }; for (const f of Object.values(s.foods)) if (f.ok && !ok.has(f.id)) f.ok = false; for (const k of ok) s.foods[k] = { ...s.foods[k], id: k, ok: true, bad: false }; })) { close(); A.sync(); }
+    return commit(s => { s.settings.baby = { ...s.settings.baby, id: 'baby', allergies: al }; for (const f of Object.values(s.foods)) if (f.ok && !ok.has(f.id)) f.ok = false; for (const k of ok) s.foods[k] = { ...s.foods[k], id: k, ok: true, bad: false }; });
   },
   settings() {
     const bad = Object.values(S.foods).filter(f => f.bad).map(f => f.id), last = S.settings.backup?.at, n = Object.values(S.recipes).filter(r => r.sample).length;
     sheet(`<h2>설정</h2>${A.form()}${bad.length ? `<p class="fail">이상 반응으로 뺀 재료: ${bad.map(esc).join(', ')}<br>「괜찮았던 재료」에서 고르면 다시 추천합니다.</p>` : ''}${btns('저장', 'babysave', '', '닫기')}
-    ${/^http/.test(location.protocol) ? `<h3 class="h">레시피 자동 받기</h3><p class="sub">${S.settings.inbox ? '연결되어 있습니다. 쿠킹을 열 때 새 레시피를 받습니다.' : '텔레그램 봇에게 「주소」라고 보내 받은 주소를 붙여 넣어 주세요.'}</p>${S.settings.inbox ? '' : '<label>봇이 보낸 주소<input id="key" autocomplete="off"></label>'}<button class="btn gray wide" data-a="syncnow">${S.settings.inbox ? '지금 받기' : '연결하기'}</button>` : ''}
+    ${/^http/.test(location.protocol) ? `<h3 class="h">레시피 자동 받기</h3><p class="sub">${S.settings.inbox ? '연결되어 있습니다. 쿠킹을 열 때 새 레시피를 받습니다.' : '텔레그램 봇에게 「주소」라고 보내 받은 주소를 붙여 넣어 주세요.'}</p>${S.settings.inbox ? '' : '<label>봇이 보낸 주소<input id="key" autocomplete="off"></label>'}<button class="btn gray wide" data-a="syncnow">${S.settings.inbox ? '지금 받기' : '연결하기'}</button>${S.settings.share?.off ? '<button class="link wide" data-a="shareoff">내가 추가한 레시피 공유하기 다시 보이기</button>' : ''}` : ''}
     <h3 class="h">백업</h3><p class="sub">기록은 이 기기의 브라우저에만 있습니다. 방문 기록을 지우면 함께 사라질 수 있으니 가끔 파일로 남겨 주세요.<br>마지막 백업: ${last ? esc(last) : '없음'}</p><div class="row"><button class="btn gray" data-a="backup">백업 파일 만들기</button><label class="btn gray file">불러오기<input type="file" id="file" accept=".json,application/json"></label></div>
     ${n ? `<button class="link wide" data-a="delsample">예시 레시피 ${n}개 지우기</button>` : ''}`);
   },
@@ -1175,7 +1217,9 @@ document.addEventListener('click', e => {
 addEventListener('popstate', () => { if (!S) return; if ($('#sheet').open && S.settings.baby) close(); if (ui.tab !== '홈') A.tab({ v: '홈' }); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.matches('.own')) A.ownsave(e.target.dataset.c); });
 document.addEventListener('change', e => { if (e.target.id === 'file' && e.target.files[0]) A.load(e.target.files[0]); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !$('#sheet').open) { draw(); A.sync(); } });
+$('#sheet').addEventListener('close', async () => { if (A.picked() && await A.babykeep()) { toast('고른 내용을 저장했습니다. 설정에서 고칠 수 있습니다.'); A.sync(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && $('#sheet').open && A.picked()) A.babykeep();
+  if (!document.hidden && S && !$('#sheet').open) { draw(); A.sync(); } });
 $('#sheet').addEventListener('cancel', e => { if (!S.settings.baby) e.preventDefault(); });
 (async () => {
   try { S = await Store.load(); } catch (e) { $('#main').innerHTML = '<div class="empty"><p><b>저장 공간을 열지 못했습니다.</b><br>사생활 보호(시크릿) 창이면 일반 창에서 열어 주세요. 다른 쿠킹 창이 있으면 닫고 다시 열어 주세요.</p></div>'; return; }
